@@ -1065,7 +1065,7 @@ export default function CreditTracker() {
       .reduce((s, t) => s + t.amount, 0);
   }, [transactions, filterMonth, allMonths]);
 
-  const SAVINGS_CAT = 'חיסכון';
+  const SAVINGS_CAT = 'חסכון';
 
   const currentMonthTotalNoSavings = useMemo(() => {
     const m = filterMonth || (allMonths.length > 0 ? allMonths[0] : '');
@@ -1179,13 +1179,13 @@ export default function CreditTracker() {
               </div>
             )}
             <div className="credit-kpi-card">
-              <div className="credit-kpi-label">הוצאה חודשית ללא חיסכון</div>
+              <div className="credit-kpi-label">הוצאה חודשית ללא חסכון</div>
               <div className="credit-kpi-value">₪{fmt(currentMonthTotalNoSavings)}</div>
               <div className="credit-kpi-sub">{fmtMonth(filterMonth || allMonths[0]) || '—'}</div>
             </div>
             {allMonths.length > 0 && (
               <div className="credit-kpi-card">
-                <div className="credit-kpi-label">ממוצע חודשי ללא חיסכון</div>
+                <div className="credit-kpi-label">ממוצע חודשי ללא חסכון</div>
                 <div className="credit-kpi-value">₪{fmt(avgMonthlyNoSavings)}</div>
                 <div className="credit-kpi-sub">{allMonths.length} חודשים</div>
               </div>
