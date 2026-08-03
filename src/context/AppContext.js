@@ -48,6 +48,15 @@ function getInvDeposits(inv) {
   return Number(inv.totalDeposits) || 0;
 }
 
+function getScheduledSnapshotDate() {
+  const today = new Date();
+  const day = today.getDate();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const d = day >= 20 ? new Date(year, month, 20) : new Date(year, month - 1, 20);
+  return d.toISOString().slice(0, 10);
+}
+
 function buildSnapshot(data) {
   const savingsDetail = (data.savings || []).map(sv => ({
     id: sv.id,
@@ -67,7 +76,7 @@ function buildSnapshot(data) {
   const totalInvestments = investmentsDetail.reduce((s, inv) => s + inv.valueILS, 0);
 
   return {
-    date: new Date().toISOString().slice(0, 10),
+    date: getScheduledSnapshotDate(),
     totalSavings,
     totalInvestments,
     grandTotal: totalSavings + totalInvestments,

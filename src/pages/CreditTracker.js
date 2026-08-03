@@ -1065,6 +1065,24 @@ export default function CreditTracker() {
       .reduce((s, t) => s + t.amount, 0);
   }, [transactions, filterMonth, allMonths]);
 
+  const SAVINGS_CAT = 'חיסכון';
+
+  const currentMonthTotalNoSavings = useMemo(() => {
+    const m = filterMonth || (allMonths.length > 0 ? allMonths[0] : '');
+    if (!m) return 0;
+    return transactions
+      .filter(t => getMonth(t.billingDate || t.date) === m && t.category !== SAVINGS_CAT)
+      .reduce((s, t) => s + t.amount, 0);
+  }, [transactions, filterMonth, allMonths]);
+
+  const avgMonthlyNoSavings = useMemo(() => {
+    if (allMonths.length === 0) return 0;
+    const total = transactions
+      .filter(t => t.category !== SAVINGS_CAT)
+      .reduce((s, t) => s + t.amount, 0);
+    return total / allMonths.length;
+  }, [transactions, allMonths]);
+
   // All unique non-empty branch values (for settings modal)
   const knownBranches = useMemo(() => {
     return [...new Set(transactions.map(t => t.branch).filter(Boolean))].sort();
@@ -1157,6 +1175,18 @@ export default function CreditTracker() {
                 <div className="credit-kpi-value">
                   ₪{fmt(transactions.reduce((s, t) => s + t.amount, 0) / allMonths.length)}
                 </div>
+                <div className="credit-kpi-sub">{allMonths.length} חודשים</div>
+              </div>
+            )}
+            <div className="credit-kpi-card">
+              <div className="credit-kpi-label">הוצאה חודשית ללא חיסכון</div>
+              <div className="credit-kpi-value">₪{fmt(currentMonthTotalNoSavings)}</div>
+              <div className="credit-kpi-sub">{fmtMonth(filterMonth || allMonths[0]) || '—'}</div>
+            </div>
+            {allMonths.length > 0 && (
+              <div className="credit-kpi-card">
+                <div className="credit-kpi-label">ממוצע חודשי ללא חיסכון</div>
+                <div className="credit-kpi-value">₪{fmt(avgMonthlyNoSavings)}</div>
                 <div className="credit-kpi-sub">{allMonths.length} חודשים</div>
               </div>
             )}

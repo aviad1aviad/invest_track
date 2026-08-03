@@ -176,12 +176,12 @@ export default function Dashboard() {
 
       <InsightsCard insights={getDashboardInsights(state)} />
 
-      {/* Historical growth chart */}
-      {(state.snapshots || []).length >= 2 && (
+      {/* Historical growth chart — only 20th-of-month snapshots */}
+      {(state.snapshots || []).filter(s => s.date && s.date.slice(-2) === '20').length >= 2 && (
         <div className="card dash-section">
           <SectionTitle>צמיחת נכסים לאורך זמן</SectionTitle>
           <ResponsiveContainer width="100%" height={240}>
-            <LineChart data={state.snapshots} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+            <LineChart data={(state.snapshots || []).filter(s => s.date && s.date.slice(-2) === '20')} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
               <XAxis dataKey="date" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={v => `₪${fmt(v)}`} tick={{ fontSize: 11 }} width={80} />
