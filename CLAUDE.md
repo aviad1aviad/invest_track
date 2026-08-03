@@ -110,6 +110,9 @@ Israeli benchmark thresholds used:
 - **CreditTracker: month tabs** — pill-style tabs by billing month replace the month filter dropdown; all grouping (bar chart, pie, filter) now uses `billingDate` with `date` as fallback
 - **CreditTracker: autoClassify** — split into `autoClassifyKeyword` (keyword-only) + `autoClassify(description, branch, branchMap)` (branch map takes priority); `parseWithCols` now accepts `branchMap` so imported transactions are classified immediately
 
+### 2026-08-03 (session 8)
+- **CreditTracker: edit + manual add** — new `TransactionFormModal` component (shared for add/edit); ✏️ button per row opens pre-filled form; "➕ הוסף הוצאה" button in page header opens blank form; all fields editable: description, amount, תאריך עסקה, תאריך חיוב, ענף, קטגוריה, כרטיס/חשבון, sourceType; edit dispatches `UPDATE_CREDIT_TRANSACTION`, add dispatches `ADD_CREDIT_TRANSACTIONS` with single-item array
+
 ### 2026-07-05 (session 7)
 - **CreditTracker: bank import — correct Israeli date parsing** — Mizrahi bank exports numeric date cells with Excel format code `m/d/yy`. On Hebrew Windows this displays as D/M/YY (June 10) but XLSX parses the same serial as October 6 (American M/D/YY). Fix: `loadRawFile` now preprocesses numeric cells where `cell.z === 'm/d/yy'` by replacing the raw serial with its `XLSX.SSF.format` string (e.g. `"10/6/26"`), which `parseIsraeliDate` then reads correctly as June 10. Removed `skipFutureDates` flag and `swapDayMonth` checkbox — no longer needed.
 
