@@ -813,6 +813,101 @@ function ImportModal({ onImport, onClose, branchMap, descriptionMap, categories 
   );
 }
 
+// ── Transaction add/edit modal ─────────────────────────────────────────────────
+function TransactionFormModal({ transaction, onSave, onClose, categories }) {
+  const isNew = !transaction;
+  const today = new Date().toISOString().slice(0, 10);
+
+  const [form, setForm] = useState({
+    date: transaction?.date || today,
+    billingDate: transaction?.billingDate || '',
+    description: transaction?.description || '',
+    amount: transaction?.amount != null ? String(transaction.amount) : '',
+    branch: transaction?.branch || '',
+    category: transaction?.category || '',
+    cardName: transaction?.cardName || '',
+    sourceType: transaction?.sourceType || 'credit',
+  });
+
+  const set = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const amount = parseFloat(form.amount);
+    if (!form.description.trim() || !form.date || isNaN(amount) || amount <= 0) return;
+    onSave({
+      ...(transaction || {}),
+      date: form.date,
+      billingDate: form.billingDate || null,
+      description: form.description.trim(),
+      amount: Math.abs(amount),
+      branch: form.branch.trim() || null,
+      category: form.category || null,
+      cardName: form.cardName.trim() || null,
+      sourceType: form.sourceType,
+      manual: true,
+    });
+  };
+
+  return (
+    <Modal title={isNew ? 'הוסף הוצאה ידנית' : 'עריכת הוצאה'} onClose={onClose}>
+      <form className="transaction-form" onSubmit={handleSubmit}>
+        <div className="txn-form-row">
+          <label className="txn-form-label">תיאור / שם עסק *</label>
+          <input className="txn-form-input" type="text" value={form.description}
+            onChange={e => set('description', e.target.value)} required />
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">סכום (₪) *</label>
+          <input className="txn-form-input" type="number" step="0.01" min="0.01"
+            value={form.amount} onChange={e => set('amount', e.target.value)} required />
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">תאריך עסקה *</label>
+          <input className="txn-form-input" type="date" value={form.date}
+            onChange={e => set('date', e.target.value)} required />
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">תאריך חיוב</label>
+          <input className="txn-form-input" type="date" value={form.billingDate}
+            onChange={e => set('billingDate', e.target.value)} />
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">ענף</label>
+          <input className="txn-form-input" type="text" value={form.branch}
+            onChange={e => set('branch', e.target.value)} />
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">קטגוריה</label>
+          <select className="txn-form-input cat-select" style={{ maxWidth: '100%' }}
+            value={form.category} onChange={e => set('category', e.target.value)}>
+            <option value="">— בחר קטגוריה —</option>
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">כרטיס / חשבון</label>
+          <input className="txn-form-input" type="text" value={form.cardName}
+            onChange={e => set('cardName', e.target.value)} />
+        </div>
+        <div className="txn-form-row">
+          <label className="txn-form-label">סוג מקור</label>
+          <div className="source-type-toggle">
+            <button type="button" className={`source-type-btn ${form.sourceType === 'credit' ? 'active' : ''}`}
+              onClick={() => set('sourceType', 'credit')}>💳 אשראי</button>
+            <button type="button" className={`source-type-btn ${form.sourceType === 'bank' ? 'active' : ''}`}
+              onClick={() => set('sourceType', 'bank')}>🏦 בנק</button>
+          </div>
+        </div>
+        <div className="txn-form-actions">
+          <button type="submit" className="btn btn-primary">{isNew ? 'הוסף' : 'שמור'}</button>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>ביטול</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 // ── Main CreditTracker ─────────────────────────────────────────────────────────
 export default function CreditTracker() {
   const { state, dispatch } = useApp();
@@ -835,6 +930,8 @@ export default function CreditTracker() {
   const [filterUnclassified, setFilterUnclassified] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const filterInitialized = useRef(false);
+  const [editingTransaction, setEditingTransaction] = useState(null);
+  const [showAddForm, setShowAddForm] = useState(false);
 
   const handleImport = txns => {
     dispatch({ type: 'ADD_CREDIT_TRANSACTIONS', payload: txns });
@@ -880,6 +977,16 @@ export default function CreditTracker() {
       transactions: reclassified,
     }});
     setShowSettings(false);
+  };
+
+  const handleEditSave = (updatedTxn) => {
+    dispatch({ type: 'UPDATE_CREDIT_TRANSACTION', payload: updatedTxn });
+    setEditingTransaction(null);
+  };
+
+  const handleAddSave = (newTxn) => {
+    dispatch({ type: 'ADD_CREDIT_TRANSACTIONS', payload: [newTxn] });
+    setShowAddForm(false);
   };
 
   // Derived data — use billing date for month grouping
@@ -1017,6 +1124,9 @@ export default function CreditTracker() {
           )}
           <button className="btn btn-secondary" onClick={() => setShowSettings(true)} title="ניהול קטגוריות">
             ⚙️ קטגוריות
+          </button>
+          <button className="btn btn-secondary" onClick={() => setShowAddForm(true)}>
+            ➕ הוסף הוצאה
           </button>
           <button className="btn btn-primary" onClick={() => setShowImport(true)}>
             📥 ייבוא אקסל
@@ -1253,6 +1363,7 @@ export default function CreditTracker() {
                       </td>
                       <td>{t.sourceType === 'bank' ? '🏦' : '💳'} {t.cardName || '—'}</td>
                       <td className="actions-cell" onClick={e => e.stopPropagation()}>
+                        <button className="icon-btn" onClick={() => setEditingTransaction(t)}>✏️</button>
                         <button className="icon-btn" onClick={() => handleDelete(t.id)}>🗑️</button>
                       </td>
                     </tr>
@@ -1324,6 +1435,23 @@ export default function CreditTracker() {
           knownBranches={knownBranches}
           branchSuggestions={branchSuggestions}
           descriptionSuggestions={descriptionSuggestions}
+        />
+      )}
+
+      {showAddForm && (
+        <TransactionFormModal
+          onSave={handleAddSave}
+          onClose={() => setShowAddForm(false)}
+          categories={categories}
+        />
+      )}
+
+      {editingTransaction && (
+        <TransactionFormModal
+          transaction={editingTransaction}
+          onSave={handleEditSave}
+          onClose={() => setEditingTransaction(null)}
+          categories={categories}
         />
       )}
     </div>

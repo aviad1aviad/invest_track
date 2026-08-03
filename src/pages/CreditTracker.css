@@ -551,6 +551,47 @@
 .cat-chip-confirm:hover { color: #1a7a4a; }
 .cat-chip-remove:hover { color: #c0392b; }
 
+/* Transaction add/edit form */
+.transaction-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.txn-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.txn-form-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #888;
+}
+
+.txn-form-input {
+  padding: 9px 12px;
+  border: 1.5px solid #d0d5e8;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  font-family: inherit;
+  direction: rtl;
+  outline: none;
+  background: #fff;
+  color: #1a1a2e;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.txn-form-input:focus { border-color: #4361ee; }
+
+.txn-form-actions {
+  display: flex;
+  gap: 10px;
+  padding-top: 6px;
+}
+
 /* Badge for unclassified in header */
 .unclassified-badge {
   background: #fff3e0;
