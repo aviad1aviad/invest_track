@@ -5,6 +5,7 @@ import { FormField, Input, FormActions } from '../components/common/FormField';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import InsightsCard from '../components/common/InsightsCard';
 import { getInvestmentInsights } from '../utils/insights';
+import { toMonthlySnapshots } from '../utils/snapshots';
 import { getCurrentRate, getHistoricalRate } from '../utils/exchangeRate';
 import HistoryChartModal from '../components/common/HistoryChartModal';
 import * as XLSX from 'xlsx';
@@ -330,7 +331,7 @@ export default function Investments() {
   const filteredProfit = filteredCurrentValue - filteredValuedDeposits;
   const filteredReturn = filteredValuedDeposits > 0 ? (filteredProfit / filteredValuedDeposits) * 100 : null;
 
-  const snapshots = state.snapshots || [];
+  const snapshots = toMonthlySnapshots(state.snapshots);
   const hasTotalHistory = snapshots.length >= 2;
 
   const getInvChartData = (inv) =>
@@ -338,7 +339,7 @@ export default function Investments() {
       .map(snap => {
         const d = (snap.investmentsDetail || []).find(i => i.id === inv.id);
         if (!d) return null;
-        return { date: snap.date, value: d.valueILS, deposits: d.deposits };
+        return { date: snap.label, value: d.valueILS, deposits: d.deposits };
       })
       .filter(Boolean);
 
@@ -421,7 +422,7 @@ export default function Investments() {
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={snapshots} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={v => `₪${fmt(v)}`} tick={{ fontSize: 11 }} width={88} />
               <Tooltip formatter={v => `₪${fmt(v)}`} />
               <Line type="monotone" dataKey="totalInvestments" name="השקעות" stroke="#f7932a" strokeWidth={2.5} dot={{ r: 3 }} />

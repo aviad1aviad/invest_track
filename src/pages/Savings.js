@@ -5,6 +5,7 @@ import { FormField, Input, FormActions } from '../components/common/FormField';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid } from 'recharts';
 import InsightsCard from '../components/common/InsightsCard';
 import { getSavingsInsights } from '../utils/insights';
+import { toMonthlySnapshots } from '../utils/snapshots';
 import HistoryChartModal from '../components/common/HistoryChartModal';
 import './Page.css';
 import './Savings.css';
@@ -90,7 +91,7 @@ export default function Savings() {
 
   const filteredTotal = filteredSavings.reduce((s, sv) => s + (Number(sv.currentAmount) || 0), 0);
 
-  const snapshots = state.snapshots || [];
+  const snapshots = toMonthlySnapshots(state.snapshots);
   const hasTotalHistory = snapshots.length >= 2;
 
   const getSavingChartData = (saving) =>
@@ -98,7 +99,7 @@ export default function Savings() {
       .map(snap => {
         const d = (snap.savingsDetail || []).find(s => s.id === saving.id);
         if (!d) return null;
-        return { date: snap.date, value: d.amount, deposits: d.deposits };
+        return { date: snap.label, value: d.amount, deposits: d.deposits };
       })
       .filter(Boolean);
 
@@ -147,7 +148,7 @@ export default function Savings() {
           <ResponsiveContainer width="100%" height={200}>
             <LineChart data={snapshots} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={v => `₪${fmt(v)}`} tick={{ fontSize: 11 }} width={88} />
               <Tooltip formatter={v => `₪${fmt(v)}`} />
               <Line type="monotone" dataKey="totalSavings" name="חסכונות" stroke="#4361ee" strokeWidth={2.5} dot={{ r: 3 }} />

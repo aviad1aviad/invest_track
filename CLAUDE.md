@@ -97,6 +97,11 @@ Israeli benchmark thresholds used:
 
 ## Changelog
 
+### 2026-12-01 (session 9)
+- **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.
+- **`src/utils/snapshots.js`** — `toMonthlySnapshots(snapshots)` returns one point per month (first snapshot month → current month): the latest snapshot dated ≤ the 1st of the month, falling back to the earliest one in that month; adds `label` (e.g. "נוב׳ 26"). Used by Dashboard, Savings, Investments history charts and per-item history modals.
+- **CreditTracker: two monthly bar charts** — "ללא חסכון" (excludes category `חסכון`, green) above "הכל" (as before); `monthlyData` now has `totalNoSavings`.
+
 ### 2026-06-28 (session 5)
 - **CreditTracker: multi-category filter** — replaced single category select with `MultiCategoryFilter` dropdown (checkboxes); clicking pie slices/legend rows toggles selection; pie dims non-selected; title shows combined total; table footer shows filtered total; filterCategories is `string[]`
 

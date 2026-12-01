@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useReducer, useEffect, useState } from 'react';
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { localDateStr } from '../utils/snapshots';
 
 const AppContext = createContext();
 
@@ -48,15 +49,6 @@ function getInvDeposits(inv) {
   return Number(inv.totalDeposits) || 0;
 }
 
-function getScheduledSnapshotDate() {
-  const today = new Date();
-  const day = today.getDate();
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const d = day >= 20 ? new Date(year, month, 20) : new Date(year, month - 1, 20);
-  return d.toISOString().slice(0, 10);
-}
-
 function buildSnapshot(data) {
   const savingsDetail = (data.savings || []).map(sv => ({
     id: sv.id,
@@ -76,7 +68,7 @@ function buildSnapshot(data) {
   const totalInvestments = investmentsDetail.reduce((s, inv) => s + inv.valueILS, 0);
 
   return {
-    date: getScheduledSnapshotDate(),
+    date: localDateStr(),
     totalSavings,
     totalInvestments,
     grandTotal: totalSavings + totalInvestments,
@@ -85,24 +77,21 @@ function buildSnapshot(data) {
   };
 }
 
-function isSnapshotDue(snapshots) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const day = today.getDate();
-  const year = today.getFullYear();
-  const month = today.getMonth();
+// Insert today's snapshot, or replace it if one already exists for today.
+// Every change-day is kept in the DB; display code reduces to monthly points.
+function upsertSnapshot(state) {
+  const snap = buildSnapshot(state);
+  const others = (state.snapshots || []).filter(s => s.date !== snap.date);
+  return { ...state, snapshots: [...others, snap].sort((a, b) => String(a.date).localeCompare(String(b.date))) };
+}
 
-  const lastScheduled = day >= 20
-    ? new Date(year, month, 20)
-    : new Date(year, month - 1, 20);
-  lastScheduled.setHours(0, 0, 0, 0);
-
-  if (!snapshots || snapshots.length === 0) return true;
-
-  const lastDate = new Date(snapshots[snapshots.length - 1].date);
-  lastDate.setHours(0, 0, 0, 0);
-
-  return lastDate < lastScheduled;
+function rootReducer(state, action) {
+  const next = reducer(state, action);
+  if (action.type === 'LOAD' || action.type === 'TAKE_SNAPSHOT') return next;
+  if (next.savings !== state.savings || next.investments !== state.investments) {
+    return upsertSnapshot(next);
+  }
+  return next;
 }
 
 function reducer(state, action) {
@@ -110,15 +99,8 @@ function reducer(state, action) {
     case 'LOAD':
       return { ...INITIAL_STATE, ...action.payload };
 
-    case 'ADD_SNAPSHOT':
-      return { ...state, snapshots: [...(state.snapshots || []), action.payload] };
-
-    case 'TAKE_SNAPSHOT': {
-      const snap = buildSnapshot(state);
-      const already = (state.snapshots || []).some(s => s.date === snap.date);
-      if (already) return state;
-      return { ...state, snapshots: [...(state.snapshots || []), snap] };
-    }
+    case 'TAKE_SNAPSHOT':
+      return upsertSnapshot(state);
 
     case 'ADD_EXPENSE':
       return { ...state, expenses: [...state.expenses, { ...action.payload, id: Date.now() + Math.random() }] };
@@ -198,7 +180,7 @@ function reducer(state, action) {
 }
 
 export function AppProvider({ children }) {
-  const [state, dispatch] = useReducer(reducer, INITIAL_STATE);
+  const [state, dispatch] = useReducer(rootReducer, INITIAL_STATE);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [initialized, setInitialized] = useState(false);
@@ -226,8 +208,9 @@ export function AppProvider({ children }) {
 
       if (data) {
         dispatch({ type: 'LOAD', payload: data });
-        if (isSnapshotDue(data.snapshots || [])) {
-          dispatch({ type: 'ADD_SNAPSHOT', payload: buildSnapshot(data) });
+        // Record today's state if it's the first visit of the day
+        if (!(data.snapshots || []).some(s => s.date === localDateStr())) {
+          dispatch({ type: 'TAKE_SNAPSHOT' });
         }
       }
 

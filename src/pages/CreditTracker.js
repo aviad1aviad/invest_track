@@ -1050,8 +1050,9 @@ export default function CreditTracker() {
     transactions.forEach(t => {
       const m = getMonth(t.billingDate || t.date);
       if (!m) return;
-      if (!map[m]) map[m] = { month: m, label: fmtMonth(m), total: 0 };
+      if (!map[m]) map[m] = { month: m, label: fmtMonth(m), total: 0, totalNoSavings: 0 };
       map[m].total += t.amount;
+      if (t.category !== 'חסכון') map[m].totalNoSavings += t.amount;
     });
     return Object.values(map).sort((a, b) => a.month.localeCompare(b.month));
   }, [transactions]);
@@ -1199,10 +1200,35 @@ export default function CreditTracker() {
             )}
           </div>
 
-          {/* Monthly bar chart */}
+          {/* Monthly bar chart — excluding savings */}
           {monthlyData.length > 1 && (
             <div className="card credit-chart-card">
-              <div className="credit-chart-title">הוצאות לפי חודש</div>
+              <div className="credit-chart-title">הוצאות לפי חודש — ללא חסכון</div>
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={monthlyData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
+                  <XAxis dataKey="label" tick={{ fontSize: 11 }} />
+                  <YAxis tickFormatter={v => `₪${fmt(v)}`} tick={{ fontSize: 11 }} width={80} />
+                  <Tooltip
+                    formatter={v => [`₪${fmt(v)}`, 'הוצאות ללא חסכון']}
+                    cursor={{ fill: '#f0f4ff' }}
+                  />
+                  <Bar
+                    dataKey="totalNoSavings"
+                    name="הוצאות ללא חסכון"
+                    fill="#1a7a4a"
+                    radius={[4, 4, 0, 0]}
+                    onClick={d => setFilterMonth(prev => prev === d.month ? '' : d.month)}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+
+          {/* Monthly bar chart — all */}
+          {monthlyData.length > 1 && (
+            <div className="card credit-chart-card">
+              <div className="credit-chart-title">הוצאות לפי חודש — הכל</div>
               <ResponsiveContainer width="100%" height={220}>
                 <BarChart data={monthlyData} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />

@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import InsightsCard from '../components/common/InsightsCard';
 import { getDashboardInsights } from '../utils/insights';
+import { toMonthlySnapshots } from '../utils/snapshots';
 import './Page.css';
 import './Dashboard.css';
 
@@ -60,6 +61,7 @@ function PieLegend({ data, total, showProfitCol = false, profitMap = {} }) {
 
 export default function Dashboard() {
   const { state, dispatch } = useApp();
+  const monthlySnapshots = toMonthlySnapshots(state.snapshots);
 
   const totalExpenses = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const totalIncomes = (state.incomes || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
@@ -176,14 +178,14 @@ export default function Dashboard() {
 
       <InsightsCard insights={getDashboardInsights(state)} />
 
-      {/* Historical growth chart — only 20th-of-month snapshots */}
-      {(state.snapshots || []).filter(s => s.date && s.date.slice(-2) === '20').length >= 2 && (
+      {/* Historical growth chart — one point per month (value as of the 1st) */}
+      {monthlySnapshots.length >= 2 && (
         <div className="card dash-section">
           <SectionTitle>צמיחת נכסים לאורך זמן</SectionTitle>
           <ResponsiveContainer width="100%" height={240}>
-            <LineChart data={(state.snapshots || []).filter(s => s.date && s.date.slice(-2) === '20')} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
+            <LineChart data={monthlySnapshots} margin={{ top: 8, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="date" tick={{ fontSize: 11 }} />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} />
               <YAxis tickFormatter={v => `₪${fmt(v)}`} tick={{ fontSize: 11 }} width={80} />
               <Tooltip formatter={(v, name) => [`₪${fmt(v)}`, name]} />
               <Legend />
