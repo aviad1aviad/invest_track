@@ -15,7 +15,11 @@ CI (`react-scripts build` with `CI=true`) treats ESLint warnings as errors. Alwa
 
 ## Architecture
 
-**State**: Single `useReducer` in `AppContext` (`src/context/AppContext.js`). All pages consume `const { state, dispatch } = useApp()`. Persisted to Firestore `userData/main` + localStorage on every state change.
+**Auth / multi-user**: Firebase Auth with Google sign-in (`signInWithPopup`). `App` waits on `onAuthStateChanged`; signed-out → `LoginScreen`; signed-in → `<AppProvider key={user.uid} user onLogout>`. `useApp()` also exposes `user` and `logout`.
+
+**State**: Single `useReducer` in `AppContext` (`src/context/AppContext.js`). All pages consume `const { state, dispatch } = useApp()`. Persisted per user to Firestore `users/{uid}` + localStorage key `investTrackData_{uid}` on every state change. Legacy `userData/main` is read once on a user's first login (if rules allow — owner only) and offered for migration.
+
+**Firestore rules**: `firestore.rules` in repo root (paste into Firebase Console → Firestore → Rules; not auto-deployed). Users access only `users/{their uid}`.
 
 **`sanitize(val)`** — strips `undefined` fields before writing to Firestore. Any new fields added to state objects must be defined (not `undefined`) or Firestore writes will throw.
 
@@ -36,7 +40,7 @@ CI (`react-scripts build` with `CI=true`) treats ESLint warnings as errors. Alwa
 | `src/utils/insights.js` | Domain-specific insight generators (expenses, savings, investments, dashboard) |
 | `src/utils/priceService.js` | Live Israeli security prices via API |
 | `src/utils/exchangeRate.js` | Live USD/ILS rate |
-| `src/firebase.js` | Firebase init (Firestore only, no Auth) |
+| `src/firebase.js` | Firebase init (Firestore + Auth with Google provider) |
 
 ## CSS Conventions
 
@@ -96,6 +100,9 @@ Israeli benchmark thresholds used:
 - Portfolio concentration: warn >50% single asset, danger >75%
 
 ## Changelog
+
+### 2026-12-03 (session 10)
+- **Multi-user** — Google sign-in (`firebase.js` exports `auth`, `googleProvider`); login screen + user box with logout in sidebar; data moved from `userData/main` to `users/{uid}`; per-uid localStorage key; one-time migration prompt from legacy doc on first login; `firestore.rules` added. Step 1 of turning the site into an installable Android app (next: PWA, then optionally TWA for Google Play).
 
 ### 2026-12-01 (session 9)
 - **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useReducer, useEffect, useState } from 'react';
+import React, { createContext, useContext, useReducer, useEffect, useState, useMemo } from 'react';
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { localDateStr } from '../utils/snapshots';
@@ -17,7 +17,9 @@ const INITIAL_STATE = {
   creditDescriptionMap: {},  // { exactDescription: categoryName }
 };
 
-const DOC_REF = doc(db, 'userData', 'main');
+// Pre-multi-user single document. Read once to migrate the owner's data into
+// users/{uid}; Firestore rules restrict it to the owner, so others get permission-denied.
+const LEGACY_DOC_REF = doc(db, 'userData', 'main');
 
 function sanitize(val) {
   if (Array.isArray(val)) return val.map(sanitize);
@@ -179,7 +181,17 @@ function reducer(state, action) {
   }
 }
 
-export function AppProvider({ children }) {
+function readLocal(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Mounted with key={user.uid}, so switching accounts gets a fresh provider.
+export function AppProvider({ user, onLogout, children }) {
   const [state, dispatch] = useReducer(rootReducer, INITIAL_STATE);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
@@ -188,22 +200,33 @@ export function AppProvider({ children }) {
   // when the initial read fails (network error + empty localStorage).
   const [safeToSync, setSafeToSync] = useState(false);
 
+  const uid = user.uid;
+  const userDocRef = useMemo(() => doc(db, 'users', uid), [uid]);
+  const localKey = `investTrackData_${uid}`;
+
   useEffect(() => {
     async function load() {
       let data = null;
       let firestoreError = false;
       try {
-        const snap = await getDoc(DOC_REF);
+        const snap = await getDoc(userDocRef);
         if (snap.exists()) {
           data = snap.data();
         } else {
-          const local = localStorage.getItem('investTrackData');
-          if (local) data = JSON.parse(local);
+          // First login: offer to migrate the pre-multi-user document (owner only — rules deny others)
+          try {
+            const legacy = await getDoc(LEGACY_DOC_REF);
+            if (legacy.exists() && window.confirm('נמצאו נתונים מהגרסה הקודמת של האתר. לייבא אותם לחשבון שלך?')) {
+              data = legacy.data();
+            }
+          } catch {
+            // permission-denied for everyone but the owner — start empty
+          }
+          if (!data) data = readLocal(localKey);
         }
       } catch {
         firestoreError = true;
-        const local = localStorage.getItem('investTrackData');
-        if (local) data = JSON.parse(local);
+        data = readLocal(localKey);
       }
 
       if (data) {
@@ -220,16 +243,16 @@ export function AppProvider({ children }) {
       if (!firestoreError || data) setSafeToSync(true);
     }
     load();
-  }, []);
+  }, [userDocRef, localKey]);
 
   useEffect(() => {
     if (!initialized || !safeToSync) return;
-    localStorage.setItem('investTrackData', JSON.stringify(state));
+    try { localStorage.setItem(localKey, JSON.stringify(state)); } catch { /* quota */ }
     setSyncing(true);
-    setDoc(DOC_REF, sanitize(state))
+    setDoc(userDocRef, sanitize(state))
       .catch(() => {})
       .finally(() => setSyncing(false));
-  }, [state, initialized, safeToSync]);
+  }, [state, initialized, safeToSync, userDocRef, localKey]);
 
   if (loading) {
     return (
@@ -240,7 +263,7 @@ export function AppProvider({ children }) {
   }
 
   return (
-    <AppContext.Provider value={{ state, dispatch, syncing }}>
+    <AppContext.Provider value={{ state, dispatch, syncing, user, logout: onLogout }}>
       {children}
     </AppContext.Provider>
   );

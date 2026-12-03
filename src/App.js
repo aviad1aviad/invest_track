@@ -1,4 +1,6 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+import { auth, googleProvider } from './firebase';
 import { AppProvider, useApp } from './context/AppContext';
 import Dashboard from './pages/Dashboard';
 import Expenses from './pages/Expenses';
@@ -198,6 +200,7 @@ function AppInner() {
           ))}
         </nav>
         <DataControls />
+        <UserBox />
         <SyncIndicator />
       </aside>
 
@@ -213,9 +216,64 @@ function AppInner() {
   );
 }
 
-function App() {
+function UserBox() {
+  const { user, logout } = useApp();
+  if (!user) return null;
   return (
-    <AppProvider>
+    <div className="user-box">
+      {user.photoURL && <img className="user-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" />}
+      <span className="user-name" title={user.email || ''}>{user.displayName || user.email}</span>
+      <button className="data-btn logout-btn" onClick={logout}>יציאה</button>
+    </div>
+  );
+}
+
+function LoginScreen() {
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const handleLogin = async () => {
+    setError('');
+    setBusy(true);
+    try {
+      await signInWithPopup(auth, googleProvider);
+    } catch (e) {
+      if (e?.code !== 'auth/popup-closed-by-user' && e?.code !== 'auth/cancelled-popup-request') {
+        setError('ההתחברות נכשלה. נסה שוב.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="login-screen" dir="rtl">
+      <div className="login-card">
+        <div className="login-icon">📊</div>
+        <h1 className="login-title">ניהול כלכלי</h1>
+        <p className="login-sub">מעקב אחר הכנסות, הוצאות, חסכונות והשקעות — הנתונים שלך נשמרים בחשבון שלך בלבד.</p>
+        <button className="btn btn-primary login-btn" onClick={handleLogin} disabled={busy}>
+          {busy ? 'מתחבר...' : 'התחברות עם Google'}
+        </button>
+        {error && <div className="login-error">{error}</div>}
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  // undefined = still checking, null = signed out
+  const [user, setUser] = useState(undefined);
+
+  useEffect(() => onAuthStateChanged(auth, u => setUser(u || null)), []);
+
+  if (user === undefined) {
+    return <div className="login-screen" dir="rtl"><div className="login-loading">טוען...</div></div>;
+  }
+  if (!user) return <LoginScreen />;
+
+  return (
+    <AppProvider key={user.uid} user={user} onLogout={() => signOut(auth)}>
       <AppInner />
     </AppProvider>
   );

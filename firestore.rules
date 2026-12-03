@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Each signed-in user can read/write only their own document.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Legacy single-user document — readable only by the owner, for one-time migration.
+    // Replace OWNER_EMAIL with the Google account you sign in with.
+    // After migrating, you can change this to `allow read, write: if false;`.
+    match /userData/main {
+      allow read: if request.auth != null && request.auth.token.email == 'OWNER_EMAIL';
+      allow write: if false;
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
