@@ -102,7 +102,9 @@ Israeli benchmark thresholds used:
 ## Changelog
 
 ### 2026-12-03 (session 10)
-- **Multi-user** — Google sign-in (`firebase.js` exports `auth`, `googleProvider`); login screen + user box with logout in sidebar; data moved from `userData/main` to `users/{uid}`; per-uid localStorage key; one-time migration prompt from legacy doc on first login; `firestore.rules` added. Step 1 of turning the site into an installable Android app (next: PWA, then optionally TWA for Google Play).
+- **Multi-user** — Google sign-in (`firebase.js` exports `auth`, `googleProvider`); login screen + user box with logout in sidebar; data moved from `userData/main` to `users/{uid}`; per-uid localStorage key; one-time migration prompt from legacy doc on first login; `firestore.rules` added. Step 1 of turning the site into an installable Android app.
+- **Distribution decision** — no Google Play, no APK for now: users install via Chrome "Add to home screen" (existing `manifest.json` is enough). Home-screen widget deferred (would need Capacitor + native Google sign-in with SHA-1). User declined status-bar color / install button / maskable icon polish.
+- **index.html** — Hebrew meta description + Open Graph tags for link previews.
 
 ### 2026-12-01 (session 9)
 - **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.
