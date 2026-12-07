@@ -106,6 +106,9 @@ Israeli benchmark thresholds used:
 - **Distribution decision** — no Google Play, no APK for now: users install via Chrome "Add to home screen" (existing `manifest.json` is enough). Home-screen widget deferred (would need Capacitor + native Google sign-in with SHA-1). User declined status-bar color / install button / maskable icon polish.
 - **index.html** — Hebrew meta description + Open Graph tags for link previews.
 
+### 2026-12-07 (session 10, cont.)
+- **CreditTracker: pie title total fix** — the amount next to selected categories used `totalAmount` (all-months sum from the table) while the pie shows monthly averages; now uses `selectedPieTotal` (sum of selected categories from `categoryPieData`, same basis as the legend), and is shown for a single selected category too.
+
 ### 2026-12-01 (session 9)
 - **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.
 - **`src/utils/snapshots.js`** — `toMonthlySnapshots(snapshots)` returns one point per month (first snapshot month → current month): the latest snapshot dated ≤ the 1st of the month, falling back to the earliest one in that month; adds `label` (e.g. "נוב׳ 26"). Used by Dashboard, Savings, Investments history charts and per-item history modals.

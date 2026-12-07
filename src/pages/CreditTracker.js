@@ -1132,6 +1132,10 @@ export default function CreditTracker() {
   }, [relevantForPie, categories, filterMonth, allMonths]);
 
   const pieTotal = categoryPieData.reduce((s, d) => s + d.value, 0);
+  // Sum of the selected categories, on the same basis as the pie (monthly average when no month is chosen)
+  const selectedPieTotal = categoryPieData
+    .filter(d => filterCategories.includes(d.name))
+    .reduce((s, d) => s + d.value, 0);
 
   return (
     <div className="page">
@@ -1278,7 +1282,7 @@ export default function CreditTracker() {
                 {!filterMonth && allMonths.length > 1 ? 'ממוצע חודשי לפי קטגוריה' : 'פיזור לפי קטגוריה'}
                 {filterCategories.length > 0 && (
                   <span style={{ marginRight: 8, fontSize: '0.82rem', color: '#4361ee' }}>
-                    · {filterCategories.length === 1 ? filterCategories[0] : `${filterCategories.length} קטגוריות · ₪${fmt(totalAmount)}`}
+                    · {filterCategories.length === 1 ? filterCategories[0] : `${filterCategories.length} קטגוריות`} · ₪{fmt(selectedPieTotal)}
                   </span>
                 )}
               </div>
