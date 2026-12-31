@@ -5,8 +5,8 @@
 body {
   margin: 0;
   font-family: 'Segoe UI', 'Arial', sans-serif;
-  background: #f0f2fa;
-  color: #1a1a2e;
+  background: #f8fafc;
+  color: #0f172a;
 }
 
 .app {
@@ -16,8 +16,8 @@ body {
 
 /* Sidebar */
 .sidebar {
-  width: 220px;
-  background: #1a1a2e;
+  width: 230px;
+  background: #0f172a;
   display: flex;
   flex-direction: column;
   padding: 0;
@@ -37,7 +37,8 @@ body {
 }
 
 .brand-icon {
-  font-size: 1.4rem;
+  display: inline-flex;
+  color: #5b8cff;
 }
 
 .brand-name {
@@ -78,13 +79,14 @@ body {
 }
 
 .nav-item.active {
-  background: #4361ee;
+  background: #2f5bea;
   color: #fff;
+  box-shadow: 0 4px 14px rgba(47, 91, 234, 0.35);
 }
 
 .nav-icon {
-  font-size: 1.1rem;
   flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .nav-label {
@@ -94,9 +96,9 @@ body {
 /* Main content */
 .main-content {
   flex: 1;
-  margin-right: 220px;
+  margin-right: 230px;
   min-height: 100vh;
-  background: #f0f2fa;
+  background: #f8fafc;
 }
 
 /* Mobile topbar — hidden on desktop */
@@ -120,7 +122,6 @@ body {
     background: none;
     border: none;
     color: rgba(255,255,255,0.7);
-    font-size: 1.2rem;
     cursor: pointer;
     padding: 0 2px;
     line-height: 1;
@@ -139,7 +140,7 @@ body {
     display: flex;
     align-items: center;
     gap: 14px;
-    background: #1a1a2e;
+    background: #0f172a;
     padding: 14px 18px;
     position: sticky;
     top: 0;
@@ -149,10 +150,10 @@ body {
     background: none;
     border: none;
     color: #fff;
-    font-size: 1.5rem;
     cursor: pointer;
     padding: 0;
     line-height: 1;
+    display: inline-flex;
   }
   .mobile-title {
     color: #fff;
@@ -166,8 +167,9 @@ body {
 /* Card shared styles */
 .card {
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  border: 1px solid #eef2f7;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   padding: 20px 24px;
 }
 
@@ -222,6 +224,10 @@ body {
   cursor: pointer;
   font-family: inherit;
   transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
 }
 
 .excel-btn {
@@ -258,8 +264,12 @@ body {
 .user-box {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 0 12px 12px;
+  gap: 10px;
+  margin: 0 12px 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 12px;
+  background: rgba(255,255,255,0.03);
 }
 
 .user-avatar {
@@ -279,10 +289,19 @@ body {
   white-space: nowrap;
 }
 
-.data-btn.logout-btn {
+.logout-btn {
   flex: 0 0 auto;
-  padding: 6px 10px;
+  background: none;
+  border: none;
+  color: rgba(255,255,255,0.55);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  border-radius: 6px;
 }
+.logout-btn:hover { color: #fff; background: rgba(255,255,255,0.08); }
+
+.cloud-error-text { display: inline-flex; align-items: center; gap: 8px; }
 
 .login-screen {
   min-height: 100vh;
@@ -305,7 +324,7 @@ body {
 }
 
 .login-icon {
-  font-size: 2.6rem;
+  color: #2f5bea;
   margin-bottom: 8px;
 }
 

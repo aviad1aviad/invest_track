@@ -1,7 +1,8 @@
 .insights-card {
   background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  border: 1px solid #eef2f7;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   margin-bottom: 20px;
   overflow: hidden;
 }
@@ -10,55 +11,51 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 18px;
-  background: #f5f7ff;
-  border-bottom: 1px solid #e8eaf6;
+  padding: 16px 20px 10px;
   cursor: pointer;
   user-select: none;
 }
 
 .insights-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: #1a1a2e;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 1rem;
+  color: #0f172a;
 }
+.insights-title-icon { color: #e9a820; }
 
-.insights-toggle {
-  font-size: 0.75rem;
-  color: #888;
-}
+.insights-toggle { color: #94a3b8; display: inline-flex; }
 
 .insights-list {
   list-style: none;
   margin: 0;
-  padding: 8px 0;
+  padding: 4px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .insight-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
-  padding: 9px 18px;
-  border-bottom: 1px solid #f5f5f5;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid transparent;
   font-size: 0.88rem;
   line-height: 1.45;
 }
 
-.insight-item:last-child { border-bottom: none; }
+.insight-icon { flex-shrink: 0; }
+.insight-text { flex: 1; }
 
-.insight-icon { flex-shrink: 0; font-size: 1rem; margin-top: 1px; }
-
-.insight-text { flex: 1; color: #333; }
-
-.insight-good    { background: #f0faf5; }
-.insight-info    { background: #fff; }
-.insight-warning { background: #fffbf0; }
-.insight-danger  { background: #fff5f5; }
-
-.insight-good    .insight-text { color: #1a5c3a; }
-.insight-warning .insight-text { color: #7a5500; }
-.insight-danger  .insight-text { color: #8b1a1a; }
+.insight-good    { background: #effaf3; border-color: #c9ecd6; color: #1b6b3f; }
+.insight-info    { background: #fff9e8; border-color: #f6e3b0; color: #7a5a00; }
+.insight-warning { background: #fff6e6; border-color: #f8d9a6; color: #8a4f00; }
+.insight-danger  { background: #fdf0f0; border-color: #f3c8c8; color: #9b1c1c; }
 
 @media (max-width: 700px) {
-  .insight-item { padding: 9px 14px; }
+  .insights-list { padding: 4px 14px 14px; }
 }

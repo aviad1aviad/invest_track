@@ -9,15 +9,19 @@ import Investments from './pages/Investments';
 import Incomes from './pages/Incomes';
 import CreditTracker from './pages/CreditTracker';
 import * as XLSX from 'xlsx';
+import {
+  LayoutGrid, Wallet, Receipt, PiggyBank, TrendingUp, CreditCard, Layers,
+  Download, Upload, FileSpreadsheet, LogOut, Menu, X, CloudOff,
+} from 'lucide-react';
 import './App.css';
 
 const TABS = [
-  { id: 'dashboard', label: 'דשבורד', icon: '📊' },
-  { id: 'incomes', label: 'הכנסות', icon: '💰' },
-  { id: 'expenses', label: 'הוצאות', icon: '🧾' },
-  { id: 'savings', label: 'חסכונות', icon: '🏦' },
-  { id: 'investments', label: 'השקעות', icon: '📈' },
-  { id: 'credit', label: 'הוצאות אשראי', icon: '💳' },
+  { id: 'dashboard', label: 'דשבורד', Icon: LayoutGrid },
+  { id: 'incomes', label: 'הכנסות', Icon: Wallet },
+  { id: 'expenses', label: 'הוצאות', Icon: Receipt },
+  { id: 'savings', label: 'חסכונות', Icon: PiggyBank },
+  { id: 'investments', label: 'השקעות', Icon: TrendingUp },
+  { id: 'credit', label: 'הוצאות אשראי', Icon: CreditCard },
 ];
 
 function CloudErrorBanner() {
@@ -25,7 +29,7 @@ function CloudErrorBanner() {
   if (!cloudError) return null;
   return (
     <div className="cloud-error-banner">
-      <span>⚠️ אין חיבור לענן — מוצג עותק שמור מהמכשיר. שינויים לא יישמרו.</span>
+      <span className="cloud-error-text"><CloudOff size={18} strokeWidth={1.8} /> אין חיבור לענן — מוצג עותק שמור מהמכשיר. שינויים לא יישמרו.</span>
       <button className="btn btn-secondary" onClick={() => window.location.reload()}>נסה שוב</button>
     </div>
   );
@@ -158,9 +162,9 @@ function DataControls() {
 
   return (
     <div className="data-controls">
-      <button className="data-btn" onClick={handleExport} title="ייצא נתונים">⬇ ייצוא</button>
-      <button className="data-btn" onClick={() => importRef.current.click()} title="ייבא JSON">⬆ ייבוא</button>
-      <button className="data-btn excel-btn" onClick={handleExportExcel} title="ייצא לאקסל">📊 Excel</button>
+      <button className="data-btn" onClick={handleExport} title="ייצא נתונים"><Download size={14} /> ייצוא</button>
+      <button className="data-btn" onClick={() => importRef.current.click()} title="ייבא JSON"><Upload size={14} /> ייבוא</button>
+      <button className="data-btn excel-btn" onClick={handleExportExcel} title="ייצא לאקסל"><FileSpreadsheet size={14} /> Excel</button>
       <input ref={importRef} type="file" accept=".json" onChange={handleImport} style={{ display: 'none' }} />
     </div>
   );
@@ -177,13 +181,13 @@ function AppInner() {
 
   const renderPage = () => {
     switch (activeTab) {
-      case 'dashboard': return <Dashboard />;
+      case 'dashboard': return <Dashboard onNavigate={navigate} />;
       case 'incomes': return <Incomes />;
       case 'expenses': return <Expenses />;
       case 'savings': return <Savings />;
       case 'investments': return <Investments />;
       case 'credit': return <CreditTracker />;
-      default: return <Dashboard />;
+      default: return <Dashboard onNavigate={navigate} />;
     }
   };
 
@@ -194,9 +198,9 @@ function AppInner() {
 
       <aside className={`sidebar ${sidebarOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-brand">
-          <span className="brand-icon">📊</span>
+          <span className="brand-icon"><Layers size={22} strokeWidth={2} /></span>
           <span className="brand-name">ניהול כלכלי</span>
-          <button className="sidebar-close" onClick={() => setSidebarOpen(false)}>✕</button>
+          <button className="sidebar-close" onClick={() => setSidebarOpen(false)} aria-label="סגור"><X size={20} /></button>
         </div>
         <nav className="sidebar-nav">
           {TABS.map(tab => (
@@ -205,7 +209,7 @@ function AppInner() {
               className={`nav-item ${activeTab === tab.id ? 'active' : ''}`}
               onClick={() => navigate(tab.id)}
             >
-              <span className="nav-icon">{tab.icon}</span>
+              <tab.Icon className="nav-icon" size={19} strokeWidth={1.8} />
               <span className="nav-label">{tab.label}</span>
             </button>
           ))}
@@ -218,7 +222,7 @@ function AppInner() {
       <main className="main-content">
         {/* Mobile topbar */}
         <div className="mobile-topbar">
-          <button className="hamburger" onClick={() => setSidebarOpen(true)}>☰</button>
+          <button className="hamburger" onClick={() => setSidebarOpen(true)} aria-label="תפריט"><Menu size={24} /></button>
           <span className="mobile-title">{TABS.find(t => t.id === activeTab)?.label}</span>
         </div>
         <CloudErrorBanner />
@@ -235,7 +239,7 @@ function UserBox() {
     <div className="user-box">
       {user.photoURL && <img className="user-avatar" src={user.photoURL} alt="" referrerPolicy="no-referrer" />}
       <span className="user-name" title={user.email || ''}>{user.displayName || user.email}</span>
-      <button className="data-btn logout-btn" onClick={logout}>יציאה</button>
+      <button className="logout-btn" onClick={logout} title="יציאה" aria-label="יציאה"><LogOut size={16} /></button>
     </div>
   );
 }
@@ -261,7 +265,7 @@ function LoginScreen() {
   return (
     <div className="login-screen" dir="rtl">
       <div className="login-card">
-        <div className="login-icon">📊</div>
+        <div className="login-icon"><Layers size={40} strokeWidth={1.8} /></div>
         <h1 className="login-title">ניהול כלכלי</h1>
         <p className="login-sub">מעקב אחר הכנסות, הוצאות, חסכונות והשקעות — הנתונים שלך נשמרים בחשבון שלך בלבד.</p>
         <button className="btn btn-primary login-btn" onClick={handleLogin} disabled={busy}>

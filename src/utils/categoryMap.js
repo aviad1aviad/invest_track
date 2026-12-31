@@ -19,11 +19,15 @@ const GUESSES = [
   [['בית', 'ריהוט', 'חשמל', 'מים'], 'בית'],
 ];
 
+// Only the domains the user actually has in fixed expenses (suggested ones first, in
+// their usual order). Falls back to the suggestion list when there are no expenses yet.
 export function getExpenseDomains(expenses) {
+  const used = [...new Set((expenses || []).map(e => (e.domain || '').trim()).filter(Boolean))];
+  if (used.length === 0) return EXPENSE_DOMAINS;
   return [
-    ...EXPENSE_DOMAINS,
-    ...(expenses || []).map(e => e.domain).filter(d => d && !EXPENSE_DOMAINS.includes(d)),
-  ].filter((d, i, arr) => arr.indexOf(d) === i);
+    ...EXPENSE_DOMAINS.filter(d => used.includes(d)),
+    ...used.filter(d => !EXPENSE_DOMAINS.includes(d)),
+  ];
 }
 
 export function guessDomain(category, domains) {
@@ -37,6 +41,10 @@ export function guessDomain(category, domains) {
 
 // The domain a credit category counts toward: the saved choice, else the guess
 export function resolveDomain(category, domainMap, domains) {
-  if (domainMap && Object.prototype.hasOwnProperty.call(domainMap, category)) return domainMap[category] || '';
-  return guessDomain(category, domains);
+  if (domainMap && Object.prototype.hasOwnProperty.call(domainMap, category)) {
+    const saved = domainMap[category];
+    if (!saved) return '';                       // explicitly not linked
+    if (domains.includes(saved)) return saved;
+  }
+  return guessDomain(category, domains);         // not linked yet, or linked to a removed domain
 }

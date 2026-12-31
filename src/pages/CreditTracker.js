@@ -342,7 +342,10 @@ function CategorySettingsModal({ onClose, onSave, initialCategories, initialBran
   // Pre-fill guesses for categories the user hasn't linked yet, so they're visible and saved
   const [domainMap, setDomainMap] = useState(() => {
     const m = { ...initialDomainMap };
-    initialCategories.forEach(c => { if (!(c in m)) m[c] = guessDomain(c, expenseDomains); });
+    initialCategories.forEach(c => {
+      // guess when not linked yet, or linked to a domain that no longer exists in fixed expenses
+      if (!(c in m) || (m[c] && !expenseDomains.includes(m[c]))) m[c] = guessDomain(c, expenseDomains);
+    });
     return m;
   });
   const [branchMap, setBranchMap] = useState({ ...initialBranchMap });
