@@ -199,6 +199,9 @@ export function AppProvider({ user, onLogout, children }) {
   // Only sync after a successful load — prevents overwriting Firestore with empty state
   // when the initial read fails (network error + empty localStorage).
   const [safeToSync, setSafeToSync] = useState(false);
+  // True when the cloud read failed: we show local data read-only and never write it back,
+  // so a stale device copy can't overwrite newer data saved from another device.
+  const [cloudError, setCloudError] = useState(false);
 
   const uid = user.uid;
   const userDocRef = useMemo(() => doc(db, 'users', uid), [uid]);
@@ -239,8 +242,9 @@ export function AppProvider({ user, onLogout, children }) {
 
       setLoading(false);
       setInitialized(true);
-      // Allow syncing only if Firestore read succeeded, or if there's genuinely no data anywhere
-      if (!firestoreError || data) setSafeToSync(true);
+      // Sync only after a successful cloud read
+      if (firestoreError) setCloudError(true);
+      else setSafeToSync(true);
     }
     load();
   }, [userDocRef, localKey]);
@@ -263,7 +267,7 @@ export function AppProvider({ user, onLogout, children }) {
   }
 
   return (
-    <AppContext.Provider value={{ state, dispatch, syncing, user, logout: onLogout }}>
+    <AppContext.Provider value={{ state, dispatch, syncing, cloudError, user, logout: onLogout }}>
       {children}
     </AppContext.Provider>
   );

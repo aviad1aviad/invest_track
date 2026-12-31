@@ -250,7 +250,7 @@ export default function Savings() {
             <button className="btn btn-primary" onClick={openAdd}>הוסף חיסכון ראשון</button>
           </div>
         )}
-        {sortedSavings.map(s => {
+        {filteredSavings.map(s => {
           const ret = calcReturn(s);
           const profit = (Number(s.currentAmount) || 0) - (Number(s.totalDeposits) || 0);
           return (

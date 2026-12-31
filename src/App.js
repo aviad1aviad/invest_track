@@ -20,6 +20,17 @@ const TABS = [
   { id: 'credit', label: 'הוצאות אשראי', icon: '💳' },
 ];
 
+function CloudErrorBanner() {
+  const { cloudError } = useApp();
+  if (!cloudError) return null;
+  return (
+    <div className="cloud-error-banner">
+      <span>⚠️ אין חיבור לענן — מוצג עותק שמור מהמכשיר. שינויים לא יישמרו.</span>
+      <button className="btn btn-secondary" onClick={() => window.location.reload()}>נסה שוב</button>
+    </div>
+  );
+}
+
 function SyncIndicator() {
   const { syncing } = useApp();
   if (!syncing) return null;
@@ -210,6 +221,7 @@ function AppInner() {
           <button className="hamburger" onClick={() => setSidebarOpen(true)}>☰</button>
           <span className="mobile-title">{TABS.find(t => t.id === activeTab)?.label}</span>
         </div>
+        <CloudErrorBanner />
         {renderPage()}
       </main>
     </div>

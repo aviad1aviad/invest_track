@@ -31,6 +31,21 @@ function calcInvCurrentValue(inv) {
   return (units * agorot) / 100;
 }
 
+// Savings appear as 'חיסכון' in fixed expenses and 'חסכון' in credit categories
+function isSavingsCategory(name) {
+  return name === 'חיסכון' || name === 'חסכון';
+}
+
+// Signed amount; green when good. `invert` = positive is bad (spending above plan).
+function Signed({ value, invert = false }) {
+  const good = invert ? value <= 0 : value >= 0;
+  return (
+    <span className={good ? 'profit' : 'loss'}>
+      {value > 0 ? '+' : value < 0 ? '−' : ''}₪{fmt(Math.abs(value))}
+    </span>
+  );
+}
+
 function SectionTitle({ children }) {
   return <h2 className="dash-section-title">{children}</h2>;
 }
@@ -64,19 +79,31 @@ export default function Dashboard() {
   const monthlySnapshots = toMonthlySnapshots(state.snapshots);
 
   const totalExpenses = state.expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const totalExpensesNoSavings = state.expenses
+    .filter(e => !isSavingsCategory(e.domain))
+    .reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const totalIncomes = (state.incomes || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
 
-  const avgCreditMonthly = (() => {
+  const { avgCreditMonthly, avgCreditMonthlyNoSavings, creditMonthsCount } = (() => {
     const txns = state.creditTransactions || [];
-    if (txns.length === 0) return 0;
-    const months = new Set(txns.map(t => {
-      const d = t.billingDate || t.date || '';
-      return d.slice(0, 7);
-    }).filter(Boolean));
+    const months = new Set(txns.map(t => (t.billingDate || t.date || '').slice(0, 7)).filter(Boolean));
+    if (months.size === 0) return { avgCreditMonthly: 0, avgCreditMonthlyNoSavings: 0, creditMonthsCount: 0 };
     const total = txns.reduce((s, t) => s + (Number(t.amount) || 0), 0);
-    return months.size > 0 ? total / months.size : 0;
+    const totalNoSav = txns.filter(t => !isSavingsCategory(t.category)).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    return {
+      avgCreditMonthly: total / months.size,
+      avgCreditMonthlyNoSavings: totalNoSav / months.size,
+      creditMonthsCount: months.size,
+    };
   })();
-  const balance = totalIncomes - totalExpenses;
+  const hasCredit = creditMonthsCount > 0;
+
+  // Balances
+  const fixedBalance = totalIncomes - totalExpenses;
+  const fixedBalanceNoSavings = totalIncomes - totalExpensesNoSavings;
+  const realBalance = totalIncomes - avgCreditMonthly;
+  const creditVsFixed = avgCreditMonthly - totalExpenses;
+  const creditVsFixedNoSavings = avgCreditMonthlyNoSavings - totalExpensesNoSavings;
   const totalSavings = state.savings.reduce((s, sv) => s + (Number(sv.currentAmount) || 0), 0);
   const totalInvCurrentValue = state.investments.reduce((s, inv) => s + calcInvCurrentValue(inv), 0);
   const totalInvDeposits = state.investments.reduce((s, inv) => s + (Number(inv.totalDeposits) || 0), 0);
@@ -167,12 +194,59 @@ export default function Dashboard() {
             <div className="kpi-sub">ממוצע חודשי בפועל</div>
           </div>
         )}
-        <div className="kpi-card kpi-balance">
-          <div className="kpi-label">מאזן חודשי</div>
-          <div className={`kpi-value ${balance >= 0 ? 'profit' : 'loss'}`}>
-            {balance >= 0 ? '+' : ''}₪{fmt(balance)}
-          </div>
-          <div className="kpi-sub">הכנסות פחות הוצאות</div>
+      </div>
+
+      {/* Monthly balance */}
+      <div className="card dash-section">
+        <SectionTitle>מאזן חודשי</SectionTitle>
+        <div className="balance-table-wrap">
+          <table className="balance-table">
+            <thead>
+              <tr>
+                <th />
+                <th>כולל חיסכון</th>
+                <th>ללא חיסכון</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>הכנסות קבועות</td>
+                <td className="num income">₪{fmt(totalIncomes)}</td>
+                <td className="num income">₪{fmt(totalIncomes)}</td>
+              </tr>
+              <tr>
+                <td>הוצאות קבועות</td>
+                <td className="num">₪{fmt(totalExpenses)}</td>
+                <td className="num">₪{fmt(totalExpensesNoSavings)}</td>
+              </tr>
+              {hasCredit && (
+                <tr>
+                  <td>הוצאות אשראי בפועל <span className="balance-hint">(ממוצע {creditMonthsCount} חודשים)</span></td>
+                  <td className="num">₪{fmt(avgCreditMonthly)}</td>
+                  <td className="num">₪{fmt(avgCreditMonthlyNoSavings)}</td>
+                </tr>
+              )}
+              <tr className="balance-row">
+                <td>מאזן קבוע <span className="balance-hint">(הכנסות − הוצאות קבועות)</span></td>
+                <td className="num"><Signed value={fixedBalance} /></td>
+                <td className="num"><Signed value={fixedBalanceNoSavings} /></td>
+              </tr>
+              {hasCredit && (
+                <tr className="balance-row">
+                  <td>מאזן אמיתי <span className="balance-hint">(הכנסות − הוצאות בפועל)</span></td>
+                  <td className="num"><Signed value={realBalance} /></td>
+                  <td className="num balance-na">—</td>
+                </tr>
+              )}
+              {hasCredit && (
+                <tr className="balance-row">
+                  <td>פער: בפועל מול מתוכנן <span className="balance-hint">(אשראי − קבועות)</span></td>
+                  <td className="num"><Signed value={creditVsFixed} invert /></td>
+                  <td className="num"><Signed value={creditVsFixedNoSavings} invert /></td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
 

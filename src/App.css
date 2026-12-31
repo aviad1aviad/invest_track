@@ -239,6 +239,22 @@ body {
   color: #fff;
 }
 
+.cloud-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 12px 16px 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fff4e5;
+  border: 1px solid #f7932a;
+  color: #7a4100;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
 .user-box {
   display: flex;
   align-items: center;

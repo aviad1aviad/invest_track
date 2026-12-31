@@ -108,12 +108,22 @@ function normalizeDate(dateStr) {
   return dateStr;
 }
 
+// Returns a signed amount. Negative = refund/credit ("-120", "120-", "(120)").
+// Refunds are imported with the minus sign and marked in the UI so the user can
+// review and delete them manually (not dropped automatically, to avoid losing real charges).
 function parseAmount(val) {
   if (val === null || val === undefined || val === '') return null;
-  if (typeof val === 'number') return Math.abs(val);
-  const cleaned = String(val).replace(/[₪,\s]/g, '').replace('-', '');
-  const num = parseFloat(cleaned);
-  return isNaN(num) ? null : Math.abs(num);
+  if (typeof val === 'number') return val;
+  const str = String(val).trim();
+  const negative = str.includes('-') || /^\(.*\)$/.test(str);
+  const num = parseFloat(str.replace(/[₪,\s()-]/g, ''));
+  if (isNaN(num)) return null;
+  return negative ? -Math.abs(num) : Math.abs(num);
+}
+
+// Display amount with a leading minus for refunds
+function fmtAmount(n) {
+  return n < 0 ? `−₪${fmt(Math.abs(n))}` : `₪${fmt(n)}`;
 }
 
 function detectColumns(header) {
@@ -221,7 +231,7 @@ function parseWithCols(allRows, headerIdx, cols, globalBillingDate = '', branchM
     .filter(r => r[cols.descCol] !== '' && r[cols.descCol] !== undefined && r[cols.amountCol] !== '')
     .map((r, i) => {
       const amount = parseAmount(r[cols.amountCol]);
-      if (!amount || amount <= 0) return null;
+      if (!amount) return null; // empty or zero; negatives (refunds) are kept
       const description = String(r[cols.descCol]).trim();
       if (!description) return null;
       const branch = cols.branchCol >= 0 ? String(r[cols.branchCol] || '').trim() : '';
@@ -785,7 +795,7 @@ function ImportModal({ onImport, onClose, branchMap, descriptionMap, categories 
                     <tr key={t.id}>
                       <td className="credit-date">{t.date}</td>
                       <td className="credit-desc">{t.description}</td>
-                      <td className="num">₪{fmt(t.amount)}</td>
+                      <td className={`num ${t.amount < 0 ? 'refund-amount' : ''}`}>{fmtAmount(t.amount)}{t.amount < 0 && <div className="refund-tag">זיכוי</div>}</td>
                       <td>
                         <CategorySelect value={t.category} onChange={cat => updateCategory(t.id, cat)} categories={categories} />
                       </td>
@@ -834,13 +844,13 @@ function TransactionFormModal({ transaction, onSave, onClose, categories }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     const amount = parseFloat(form.amount);
-    if (!form.description.trim() || !form.date || isNaN(amount) || amount <= 0) return;
+    if (!form.description.trim() || !form.date || isNaN(amount) || amount === 0) return;
     onSave({
       ...(transaction || {}),
       date: form.date,
       billingDate: form.billingDate || null,
       description: form.description.trim(),
-      amount: Math.abs(amount),
+      amount, // negative = refund
       branch: form.branch.trim() || null,
       category: form.category || null,
       cardName: form.cardName.trim() || null,
@@ -859,7 +869,7 @@ function TransactionFormModal({ transaction, onSave, onClose, categories }) {
         </div>
         <div className="txn-form-row">
           <label className="txn-form-label">סכום (₪) *</label>
-          <input className="txn-form-input" type="number" step="0.01" min="0.01"
+          <input className="txn-form-input" type="number" step="0.01"
             value={form.amount} onChange={e => set('amount', e.target.value)} required />
         </div>
         <div className="txn-form-row">
@@ -928,6 +938,7 @@ export default function CreditTracker() {
   const [filterCard, setFilterCard] = useState('');
   const [filterSource, setFilterSource] = useState('');
   const [filterUnclassified, setFilterUnclassified] = useState(false);
+  const [filterRefunds, setFilterRefunds] = useState(false);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const filterInitialized = useRef(false);
   const [editingTransaction, setEditingTransaction] = useState(null);
@@ -936,6 +947,10 @@ export default function CreditTracker() {
   const handleImport = txns => {
     dispatch({ type: 'ADD_CREDIT_TRANSACTIONS', payload: txns });
     setShowImport(false);
+    const refunds = txns.filter(t => t.amount < 0).length;
+    if (refunds > 0) {
+      alert(`יובאו ${txns.length} עסקאות, מתוכן ${refunds} זיכויים (סכום במינוס). אפשר לראות אותם עם הכפתור "↩️ זיכויים בלבד".`);
+    }
   };
 
   const handleDelete = id => {
@@ -1013,9 +1028,10 @@ export default function CreditTracker() {
       (!filterMonth             || getMonth(t.billingDate || t.date) === filterMonth) &&
       (!filterCard              || t.cardName === filterCard) &&
       (!filterSource            || (t.sourceType || 'credit') === filterSource) &&
-      (!filterUnclassified      || !t.category)
+      (!filterUnclassified      || !t.category) &&
+      (!filterRefunds           || t.amount < 0)
     );
-  }, [transactions, filterCategories, filterMonth, filterCard, filterSource, filterUnclassified]);
+  }, [transactions, filterCategories, filterMonth, filterCard, filterSource, filterUnclassified, filterRefunds]);
 
   const sortedFiltered = useMemo(
     () => [...filtered].sort((a, b) => (b.date || '').localeCompare(a.date || '')),
@@ -1083,6 +1099,29 @@ export default function CreditTracker() {
       .reduce((s, t) => s + t.amount, 0);
     return total / allMonths.length;
   }, [transactions, allMonths]);
+
+  // Categories whose spend in the current/selected month is well above their average in other months
+  const anomalyMonth = filterMonth || (allMonths.length > 0 ? allMonths[0] : '');
+  const anomalies = useMemo(() => {
+    if (!anomalyMonth || allMonths.length < 2) return [];
+    const otherMonths = allMonths.filter(m => m !== anomalyMonth);
+    const cur = {};
+    const other = {};
+    transactions.forEach(t => {
+      if (!t.category) return;
+      const m = getMonth(t.billingDate || t.date);
+      if (m === anomalyMonth) cur[t.category] = (cur[t.category] || 0) + t.amount;
+      else if (otherMonths.includes(m)) other[t.category] = (other[t.category] || 0) + t.amount;
+    });
+    return Object.entries(cur)
+      .map(([category, amount]) => {
+        const avg = (other[category] || 0) / otherMonths.length;
+        return { category, amount, avg, diff: amount - avg, pct: avg > 0 ? ((amount - avg) / avg) * 100 : null };
+      })
+      // at least ₪200 above average and 25% above it (or a category with no history)
+      .filter(a => a.diff >= 200 && (a.pct === null || a.pct >= 25))
+      .sort((a, b) => b.diff - a.diff);
+  }, [transactions, anomalyMonth, allMonths]);
 
   // All unique non-empty branch values (for settings modal)
   const knownBranches = useMemo(() => {
@@ -1203,6 +1242,29 @@ export default function CreditTracker() {
               </div>
             )}
           </div>
+
+          {/* Categories above their usual monthly level */}
+          {anomalies.length > 0 && (
+            <div className="card credit-anomalies">
+              <div className="credit-chart-title">⚠️ חריגות ב{fmtMonth(anomalyMonth)} ביחס לממוצע</div>
+              {anomalies.map(a => (
+                <div
+                  key={a.category}
+                  className="anomaly-row"
+                  onClick={() => setFilterCategories([a.category])}
+                  title="הצג את העסקאות בקטגוריה"
+                >
+                  <span className="legend-dot" style={{ background: getCategoryColor(a.category, categories) }} />
+                  <span className="anomaly-name">{a.category}</span>
+                  <span className="anomaly-amount">₪{fmt(a.amount)}</span>
+                  <span className="anomaly-avg">ממוצע ₪{fmt(a.avg)}</span>
+                  <span className="anomaly-diff">
+                    +₪{fmt(a.diff)}{a.pct !== null ? ` (${Math.round(a.pct)}%+)` : ' (חדש)'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Monthly bar chart — excluding savings */}
           {monthlyData.length > 1 && (
@@ -1352,8 +1414,16 @@ export default function CreditTracker() {
             >
               ⚠️ לא מסווגים בלבד
             </button>
-            {(filterMonth || filterCard || filterSource || filterCategories.length > 0 || filterUnclassified) && (
-              <button className="filter-clear" onClick={() => { setFilterMonth(''); setFilterCard(''); setFilterSource(''); setFilterCategories([]); setFilterUnclassified(false); }}>
+            {transactions.some(t => t.amount < 0) && (
+              <button
+                className={`filter-unclassified-btn ${filterRefunds ? 'active' : ''}`}
+                onClick={() => setFilterRefunds(p => !p)}
+              >
+                ↩️ זיכויים בלבד
+              </button>
+            )}
+            {(filterMonth || filterCard || filterSource || filterCategories.length > 0 || filterUnclassified || filterRefunds) && (
+              <button className="filter-clear" onClick={() => { setFilterMonth(''); setFilterCard(''); setFilterSource(''); setFilterCategories([]); setFilterUnclassified(false); setFilterRefunds(false); }}>
                 ✕ נקה הכל
               </button>
             )}
@@ -1417,7 +1487,7 @@ export default function CreditTracker() {
                       </td>
                       <td>{t.description}</td>
                       <td className="credit-branch">{t.branch || '—'}</td>
-                      <td className="num">₪{fmt(t.amount)}</td>
+                      <td className={`num ${t.amount < 0 ? 'refund-amount' : ''}`}>{fmtAmount(t.amount)}{t.amount < 0 && <div className="refund-tag">זיכוי</div>}</td>
                       <td onClick={e => e.stopPropagation()}>
                         <CategorySelect value={t.category} onChange={cat => handleCategoryChange(t.id, cat)} categories={categories} />
                       </td>
@@ -1432,7 +1502,7 @@ export default function CreditTracker() {
                 {sortedFiltered.length > 0 && (
                   <tfoot>
                     <tr className="total-row">
-                      <td /><td colSpan={3}><strong>סה"כ{(filterMonth || filterCard || filterCategories.length || filterSource || filterUnclassified) ? ' (מסונן)' : ''}</strong></td>
+                      <td /><td colSpan={3}><strong>סה"כ{(filterMonth || filterCard || filterCategories.length || filterSource || filterUnclassified || filterRefunds) ? ' (מסונן)' : ''}</strong></td>
                       <td className="num"><strong>₪{fmt(totalAmount)}</strong></td>
                       <td colSpan={3} />
                     </tr>
@@ -1451,7 +1521,8 @@ export default function CreditTracker() {
                 <div className="mcard-header">
                   <input type="checkbox" className="row-cb" checked={selectedIds.has(t.id)} onChange={() => toggleSelect(t.id)} />
                   <span className="mcard-name">{t.description}</span>
-                  <span className="mcard-value">₪{fmt(t.amount)}</span>
+                  <span className={`mcard-value ${t.amount < 0 ? 'refund-amount' : ''}`}>{fmtAmount(t.amount)}</span>
+                  <button className="icon-btn" onClick={() => setEditingTransaction(t)}>✏️</button>
                   <button className="icon-btn" onClick={() => handleDelete(t.id)}>🗑️</button>
                 </div>
                 <div className="mcard-row">

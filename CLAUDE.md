@@ -109,6 +109,16 @@ Israeli benchmark thresholds used:
 ### 2026-12-07 (session 10, cont.)
 - **CreditTracker: pie title total fix** — the amount next to selected categories used `totalAmount` (all-months sum from the table) while the pie shows monthly averages; now uses `selectedPieTotal` (sum of selected categories from `categoryPieData`, same basis as the legend), and is shown for a single selected category too.
 
+### 2026-12-31 (session 11)
+- **Save safety** — if the Firestore read fails, `AppContext` sets `cloudError` and never syncs (no localStorage→cloud overwrite); `CloudErrorBanner` in `App.js` shows "אין חיבור לענן… שינויים לא יישמרו" + retry.
+- **Refunds kept with minus sign** — `parseAmount` returns a signed amount (`-120`, `120-`, `(120)` → negative; previously `Math.abs` turned refunds into charges). `parseWithCols` keeps negatives (drops only empty/zero). User chose NOT to auto-drop them (fear of losing real charges): refunds show in green with a "זיכוי" tag (`fmtAmount`), "↩️ זיכויים בלבד" filter toggle (`filterRefunds`), import alert with the refund count; user deletes manually. Negatives reduce totals. Transaction form accepts negative amounts. Refunds imported before this change remain as positive amounts.
+- **Duplicate import guard: not wanted** (user decision) — importing the same file twice still adds duplicates.
+- **Dashboard: מאזן חודשי table** — replaces the single balance KPI. Columns כולל/ללא חיסכון; rows: fixed incomes, fixed expenses, actual credit (monthly avg), מאזן קבוע (incomes − fixed), מאזן אמיתי (incomes − actual credit, incl. savings only), פער בפועל מול מתוכנן (credit − fixed). `isSavingsCategory` accepts both `חיסכון` (expenses domain) and `חסכון` (credit category).
+- **CreditTracker: anomalies card** — categories in the selected/latest month ≥ ₪200 and ≥ 25% above their average in other months (or new); click filters to that category.
+- **Mobile fixes** — ✏️ edit button on credit mobile cards; Savings mobile list uses `filteredSavings`.
+- **Not done (user deferred)**: card-charge rows in bank imports double-counting card transactions.
+- **Planned**: align category lists across incomes, fixed expenses and credit so comparisons can be made per category, not only totals (note the current `חיסכון`/`חסכון` spelling mismatch).
+
 ### 2026-12-01 (session 9)
 - **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.
 - **`src/utils/snapshots.js`** — `toMonthlySnapshots(snapshots)` returns one point per month (first snapshot month → current month): the latest snapshot dated ≤ the 1st of the month, falling back to the earliest one in that month; adds `label` (e.g. "נוב׳ 26"). Used by Dashboard, Savings, Investments history charts and per-item history modals.

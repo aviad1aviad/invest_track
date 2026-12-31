@@ -59,6 +59,49 @@
 .kpi-sub.profit { color: #1a7a4a; }
 .kpi-sub.loss   { color: #c0392b; }
 
+/* Monthly balance table */
+.balance-table-wrap { overflow-x: auto; }
+.balance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.balance-table th {
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #666;
+  padding: 6px 10px;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+.balance-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f3f3f3;
+  color: #333;
+}
+.balance-table td.num {
+  text-align: left;
+  font-weight: 600;
+  white-space: nowrap;
+  direction: ltr;
+}
+.balance-table td.income { color: #1a7a4a; }
+.balance-table .balance-row td { background: #fafbff; font-weight: 700; }
+.balance-table .profit { color: #1a7a4a; }
+.balance-table .loss { color: #c0392b; }
+.balance-table .balance-na { color: #bbb; }
+.balance-hint {
+  font-size: 0.76rem;
+  font-weight: 400;
+  color: #888;
+}
+@media (max-width: 480px) {
+  .balance-table { font-size: 0.84rem; }
+  .balance-table td, .balance-table th { padding: 7px 6px; }
+  .balance-hint { display: block; }
+}
+
 /* Sections */
 .dash-section {
   margin-bottom: 18px;

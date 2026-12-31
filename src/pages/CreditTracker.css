@@ -31,6 +31,39 @@
   margin-bottom: 18px;
 }
 
+.refund-amount { color: #1a7a4a !important; }
+.refund-tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #1a7a4a;
+  background: #e8f6ee;
+  border-radius: 6px;
+  padding: 1px 6px;
+  margin-top: 2px;
+}
+
+.credit-anomalies {
+  margin-bottom: 18px;
+  border-right: 4px solid #f7932a;
+}
+
+.anomaly-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.anomaly-row:hover { background: #fff7ee; }
+.anomaly-name { flex: 1; min-width: 90px; font-weight: 600; color: #333; }
+.anomaly-amount { font-weight: 700; color: #333; }
+.anomaly-avg { color: #777; font-size: 0.82rem; }
+.anomaly-diff { color: #c0392b; font-weight: 700; font-size: 0.85rem; direction: ltr; }
+
 .credit-chart-title {
   font-size: 0.95rem;
   font-weight: 700;
