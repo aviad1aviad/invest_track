@@ -118,6 +118,8 @@ Israeli benchmark thresholds used:
 - **Mobile fixes** — ✏️ edit button on credit mobile cards; Savings mobile list uses `filteredSavings`.
 - **Not done (user deferred)**: card-charge rows in bank imports double-counting card transactions.
 - **Planned**: align category lists across incomes, fixed expenses and credit so comparisons can be made per category, not only totals (note the current `חיסכון`/`חסכון` spelling mismatch).
+- **Dashboard redesign** — mockup *style only* (white rounded cards, big hero number, clean label/value rows), content per user list: hero card = סה״כ נכסים (big) + חסכונות, תיק השקעות, רווח תיק (₪ + %), with "צמיחת נכסים לאורך זמן" line chart beside it; card "הכנסות והוצאות" (incomes, fixed expenses, avg credit); card "מאזן" (incomes − fixed; incomes − actual avg; fixed no-savings − actual no-savings, positive = under plan). Removed: KPI grid, allocation pie, credit category pie, balance table, manual snapshot button. InsightsCard kept.
+- **Category comparison — pending user decision**: (א) map each credit category to a fixed-expense domain in ⚙️ (recommended) vs (ב) one shared list. Incomes excluded (nothing to compare per category).
 
 ### 2026-12-01 (session 9)
 - **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.

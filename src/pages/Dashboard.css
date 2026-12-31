@@ -221,3 +221,51 @@ tfoot .total-row td {
   border-top: 2px solid #e0e4f0;
   background: #f5f7ff;
 }
+
+/* ── Dashboard layout ───────────────────────────────── */
+.dash-muted { color: #888; font-size: 0.86rem; margin: 12px 0; }
+.dash-card-title { font-size: 1.05rem; font-weight: 800; color: #1a1a2e; margin: 0 0 8px; }
+.dash-hero .profit, .dash-two-col .profit { color: #1a7a4a; }
+.dash-hero .loss,   .dash-two-col .loss   { color: #c0392b; }
+
+.dash-hero {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 2fr;
+  gap: 32px;
+  margin-bottom: 18px;
+  padding: 26px 28px;
+}
+.hero-label { color: #666; font-size: 0.92rem; font-weight: 600; }
+.hero-value {
+  font-size: 2.9rem;
+  font-weight: 900;
+  color: #1a1a2e;
+  line-height: 1.15;
+  margin: 4px 0 14px;
+  letter-spacing: -1px;
+}
+.hero-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 0.92rem;
+  color: #444;
+}
+.hero-row:last-child { border-bottom: none; }
+.hero-row strong { color: #1a1a2e; direction: ltr; white-space: nowrap; }
+.row-hint { color: #999; font-size: 0.78rem; margin-inline-start: 6px; }
+.row-sub { font-size: 0.8rem; font-weight: 600; margin-inline-start: 8px; }
+
+.hero-chart { min-width: 0; }
+.hero-chart-title { font-size: 1.05rem; font-weight: 800; color: #1a1a2e; margin-bottom: 4px; }
+
+@media (max-width: 900px) {
+  .dash-hero { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 480px) {
+  .dash-hero { padding: 18px 16px; }
+  .hero-value { font-size: 2.2rem; }
+}
