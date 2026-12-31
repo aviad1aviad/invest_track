@@ -635,3 +635,25 @@
   font-size: 0.82rem;
   font-weight: 600;
 }
+
+/* Category → fixed-expense domain mapping (settings modal) */
+.domain-map-hint { font-size: 0.8rem; color: #888; margin-bottom: 10px; }
+.domain-map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 18px; }
+.domain-map-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+.domain-map-cat { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.domain-map-arrow { color: #aaa; }
+.domain-map-row .filter-select { width: 120px; }
+@media (max-width: 700px) { .domain-map-grid { grid-template-columns: 1fr; } }
+
+/* Planned vs. actual */
+.plan-actual-card { margin-bottom: 18px; }
+.plan-actual-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.plan-actual-header .credit-chart-title { margin-bottom: 0; }
+.plan-actual-period { font-size: 0.8rem; font-weight: 400; color: #888; margin-inline-start: 8px; }
+.plan-actual-domain { font-weight: 700; color: #1a1a2e; }
+.plan-actual-cats { font-size: 0.75rem; color: #999; margin-top: 2px; }
+.plan-actual-table td.num { white-space: nowrap; direction: ltr; text-align: right; }
+.plan-actual-table .plan-over { color: #c0392b; font-weight: 700; }
+.plan-actual-table .plan-under { color: #1a7a4a; font-weight: 700; }
+.plan-actual-unlinked td { background: #fafafa; color: #888; }
+.plan-actual-note { font-size: 0.78rem; color: #999; margin-top: 8px; }

@@ -15,6 +15,7 @@ const INITIAL_STATE = {
   creditCategories: [],      // [] = use defaults in CreditTracker
   creditBranchMap: {},       // { branchValue: categoryName }
   creditDescriptionMap: {},  // { exactDescription: categoryName }
+  creditDomainMap: {},       // { creditCategory: expenseDomain } ('' = not linked)
 };
 
 // Pre-multi-user single document. Read once to migrate the owner's data into
@@ -173,6 +174,7 @@ function reducer(state, action) {
         creditCategories: action.payload.categories,
         creditBranchMap: action.payload.branchMap,
         creditDescriptionMap: action.payload.descriptionMap,
+        creditDomainMap: action.payload.domainMap || state.creditDomainMap || {},
         creditTransactions: action.payload.transactions,
       };
 

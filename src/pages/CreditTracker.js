@@ -3,6 +3,7 @@ import { useApp } from '../context/AppContext';
 import Modal from '../components/common/Modal';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import * as XLSX from 'xlsx';
+import { getExpenseDomains, guessDomain, resolveDomain, UNLINKED } from '../utils/categoryMap';
 import './Page.css';
 import './CreditTracker.css';
 
@@ -336,8 +337,14 @@ function MultiCategoryFilter({ categories, selected, onChange }) {
 }
 
 // ── Category Settings modal ────────────────────────────────────────────────────
-function CategorySettingsModal({ onClose, onSave, initialCategories, initialBranchMap, initialDescriptionMap, knownBranches, branchSuggestions, descriptionSuggestions }) {
+function CategorySettingsModal({ onClose, onSave, initialCategories, initialBranchMap, initialDescriptionMap, initialDomainMap, expenseDomains, knownBranches, branchSuggestions, descriptionSuggestions }) {
   const [categories, setCategories] = useState(initialCategories);
+  // Pre-fill guesses for categories the user hasn't linked yet, so they're visible and saved
+  const [domainMap, setDomainMap] = useState(() => {
+    const m = { ...initialDomainMap };
+    initialCategories.forEach(c => { if (!(c in m)) m[c] = guessDomain(c, expenseDomains); });
+    return m;
+  });
   const [branchMap, setBranchMap] = useState({ ...initialBranchMap });
   const [descriptionMap, setDescriptionMap] = useState({ ...initialDescriptionMap });
   const [newCatName, setNewCatName] = useState('');
@@ -348,11 +355,13 @@ function CategorySettingsModal({ onClose, onSave, initialCategories, initialBran
     const name = newCatName.trim();
     if (!name || categories.includes(name)) return;
     setCategories(prev => [...prev, name]);
+    setDomainMap(prev => ({ ...prev, [name]: guessDomain(name, expenseDomains) }));
     setNewCatName('');
   };
 
   const removeCategory = cat => {
     setCategories(prev => prev.filter(c => c !== cat));
+    setDomainMap(prev => { const next = { ...prev }; delete next[cat]; return next; });
     setBranchMap(prev => {
       const next = { ...prev };
       Object.keys(next).forEach(k => { if (next[k] === cat) delete next[k]; });
@@ -384,6 +393,11 @@ function CategorySettingsModal({ onClose, onSave, initialCategories, initialBran
     if (newName === editingCat.original) { setEditingCat(null); return; }
     const old = editingCat.original;
     setCategories(prev => prev.map(c => c === old ? newName : c));
+    setDomainMap(prev => {
+      const next = { ...prev, [newName]: prev[old] || '' };
+      delete next[old];
+      return next;
+    });
     setBranchMap(prev => {
       const next = { ...prev };
       Object.keys(next).forEach(k => { if (next[k] === old) next[k] = newName; });
@@ -451,6 +465,31 @@ function CategorySettingsModal({ onClose, onSave, initialCategories, initialBran
               onKeyDown={e => e.key === 'Enter' && addCategory()}
             />
             <button className="btn btn-secondary" onClick={addCategory}>+ הוסף</button>
+          </div>
+        </div>
+
+        {/* Credit category → fixed-expense domain (for planned vs. actual) */}
+        <div>
+          <div className="col-map-title" style={{ marginBottom: 4 }}>שיוך להוצאות הקבועות</div>
+          <div className="domain-map-hint">לאיזו קטגוריה של ההוצאות הקבועות כל קטגוריה שייכת — לצורך השוואת מתוכנן מול בפועל</div>
+          <div className="domain-map-grid">
+            {categories.map(cat => (
+              <label key={cat} className="domain-map-row">
+                <span className="domain-map-cat">
+                  <span className="legend-dot" style={{ background: getCategoryColor(cat, categories) }} />
+                  {cat}
+                </span>
+                <span className="domain-map-arrow">←</span>
+                <select
+                  className="filter-select"
+                  value={domainMap[cat] || ''}
+                  onChange={e => setDomainMap(prev => ({ ...prev, [cat]: e.target.value }))}
+                >
+                  <option value="">— לא משויך —</option>
+                  {expenseDomains.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </label>
+            ))}
           </div>
         </div>
 
@@ -561,7 +600,7 @@ function CategorySettingsModal({ onClose, onSave, initialCategories, initialBran
           </span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button className="btn btn-secondary" onClick={onClose}>ביטול</button>
-            <button className="btn btn-primary" onClick={() => onSave({ newCategories: categories, newBranchMap: branchMap, newDescriptionMap: descriptionMap, renames })}>
+            <button className="btn btn-primary" onClick={() => onSave({ newCategories: categories, newBranchMap: branchMap, newDescriptionMap: descriptionMap, newDomainMap: domainMap, renames })}>
               שמור ויישם
             </button>
           </div>
@@ -930,6 +969,8 @@ export default function CreditTracker() {
   );
   const branchMap = useMemo(() => state.creditBranchMap || {}, [state.creditBranchMap]);
   const descriptionMap = useMemo(() => state.creditDescriptionMap || {}, [state.creditDescriptionMap]);
+  const domainMap = useMemo(() => state.creditDomainMap || {}, [state.creditDomainMap]);
+  const expenseDomains = useMemo(() => getExpenseDomains(state.expenses), [state.expenses]);
 
   const [showImport, setShowImport] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -973,7 +1014,7 @@ export default function CreditTracker() {
     if (txn) dispatch({ type: 'UPDATE_CREDIT_TRANSACTION', payload: { ...txn, category, manual: true } });
   };
 
-  const handleSaveSettings = ({ newCategories, newBranchMap, newDescriptionMap, renames = {} }) => {
+  const handleSaveSettings = ({ newCategories, newBranchMap, newDescriptionMap, newDomainMap, renames = {} }) => {
     const reclassified = transactions.map(t => {
       const desc = t.description || '';
       if (newDescriptionMap[desc]) return { ...t, category: newDescriptionMap[desc] };
@@ -989,6 +1030,7 @@ export default function CreditTracker() {
       categories: newCategories,
       branchMap: newBranchMap,
       descriptionMap: newDescriptionMap,
+      domainMap: newDomainMap,
       transactions: reclassified,
     }});
     setShowSettings(false);
@@ -1122,6 +1164,34 @@ export default function CreditTracker() {
       .filter(a => a.diff >= 200 && (a.pct === null || a.pct >= 25))
       .sort((a, b) => b.diff - a.diff);
   }, [transactions, anomalyMonth, allMonths]);
+
+  // Planned (fixed expenses) vs. actual (credit, via category → domain link), per domain.
+  // Actual = selected month's total, or the monthly average over all months.
+  const planVsActual = useMemo(() => {
+    if (allMonths.length === 0) return null;
+    const rows = {};
+    const row = d => (rows[d] = rows[d] || { domain: d, planned: 0, actual: 0, cats: {} });
+    (state.expenses || []).forEach(e => {
+      if (e.domain) row(e.domain).planned += Number(e.amount) || 0;
+    });
+    const divisor = filterMonth ? 1 : allMonths.length;
+    transactions.forEach(t => {
+      const m = getMonth(t.billingDate || t.date);
+      if (filterMonth ? m !== filterMonth : !m) return;
+      const cat = t.category || 'לא מסווג';
+      const d = (t.category && resolveDomain(t.category, domainMap, expenseDomains)) || UNLINKED;
+      const r = row(d);
+      r.actual += t.amount / divisor;
+      r.cats[cat] = (r.cats[cat] || 0) + t.amount / divisor;
+    });
+    const list = Object.values(rows)
+      .filter(r => Math.round(r.planned) !== 0 || Math.round(r.actual) !== 0)
+      .map(r => ({ ...r, diff: r.actual - r.planned }))
+      .sort((a, b) => (a.domain === UNLINKED) - (b.domain === UNLINKED) || Math.max(b.planned, b.actual) - Math.max(a.planned, a.actual));
+    const planned = list.reduce((s, r) => s + r.planned, 0);
+    const actual = list.reduce((s, r) => s + r.actual, 0);
+    return { list, planned, actual, diff: actual - planned };
+  }, [transactions, state.expenses, filterMonth, allMonths, domainMap, expenseDomains]);
 
   // All unique non-empty branch values (for settings modal)
   const knownBranches = useMemo(() => {
@@ -1263,6 +1333,60 @@ export default function CreditTracker() {
                   </span>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Planned vs. actual per fixed-expense category */}
+          {planVsActual && planVsActual.list.length > 0 && (
+            <div className="card plan-actual-card">
+              <div className="plan-actual-header">
+                <div className="credit-chart-title">
+                  מתוכנן מול בפועל לפי קטגוריה
+                  <span className="plan-actual-period">
+                    {filterMonth ? fmtMonth(filterMonth) : `ממוצע ${allMonths.length} חודשים`}
+                  </span>
+                </div>
+                <button className="btn btn-secondary" onClick={() => setShowSettings(true)}>⚙️ שיוך קטגוריות</button>
+              </div>
+              <div className="table-wrapper">
+                <table className="data-table plan-actual-table">
+                  <thead>
+                    <tr><th>קטגוריה</th><th>מתוכנן</th><th>בפועל</th><th>פער</th></tr>
+                  </thead>
+                  <tbody>
+                    {planVsActual.list.map(r => (
+                      <tr key={r.domain} className={r.domain === UNLINKED ? 'plan-actual-unlinked' : ''}>
+                        <td>
+                          <div className="plan-actual-domain">{r.domain}</div>
+                          {Object.keys(r.cats).length > 0 && (
+                            <div className="plan-actual-cats">
+                              {Object.entries(r.cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ₪${fmt(v)}`).join(' · ')}
+                            </div>
+                          )}
+                        </td>
+                        <td className="num">{r.planned ? `₪${fmt(r.planned)}` : '—'}</td>
+                        <td className="num">{r.actual ? `₪${fmt(r.actual)}` : '—'}</td>
+                        <td className={`num ${r.domain === UNLINKED || !r.planned ? '' : r.diff > 0 ? 'plan-over' : 'plan-under'}`}>
+                          {r.domain === UNLINKED || !r.planned ? '' : `${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}₪${fmt(Math.abs(r.diff))}`}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr className="total-row">
+                      <td>סה"כ</td>
+                      <td className="num">₪{fmt(planVsActual.planned)}</td>
+                      <td className="num">₪{fmt(planVsActual.actual)}</td>
+                      <td className={`num ${planVsActual.diff > 0 ? 'plan-over' : 'plan-under'}`}>
+                        {planVsActual.diff > 0 ? '+' : planVsActual.diff < 0 ? '−' : ''}₪{fmt(Math.abs(planVsActual.diff))}
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+              <div className="plan-actual-note">
+                פער אדום = יצא יותר מהמתוכנן. הוצאה קבועה שלא עוברת בכרטיס או בבנק המיובא תופיע כ"בפועל —".
+              </div>
             </div>
           )}
 
@@ -1563,6 +1687,8 @@ export default function CreditTracker() {
           initialCategories={categories}
           initialBranchMap={branchMap}
           initialDescriptionMap={descriptionMap}
+          initialDomainMap={domainMap}
+          expenseDomains={expenseDomains}
           knownBranches={knownBranches}
           branchSuggestions={branchSuggestions}
           descriptionSuggestions={descriptionSuggestions}

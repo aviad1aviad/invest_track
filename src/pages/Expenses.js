@@ -7,10 +7,11 @@ import { getExpenseInsights } from '../utils/insights';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import './Page.css';
 import './Expenses.css';
+import { EXPENSE_DOMAINS } from '../utils/categoryMap';
 
 const PIE_COLORS = ['#e94560', '#f7932a', '#f7ae3a', '#4361ee', '#a259ff', '#b5b5b5', '#06d6a0', '#8ecae6', '#4895ef'];
 
-const DOMAINS = ['דיור', 'בית', 'אוכל', 'בריאות', 'חינוך', 'חוגים', 'תחבורה', 'תקשורת', 'שונות', 'חיסכון'];
+const DOMAINS = EXPENSE_DOMAINS;
 const PAYMENT_METHODS = ["צ'ק", 'כרטיס אשראי', 'הוראת קבע', 'העברה בנקאית'];
 
 const FOOD_DOMAIN = 'אוכל';

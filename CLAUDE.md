@@ -64,6 +64,7 @@ CI (`react-scripts build` with `CI=true`) treats ESLint warnings as errors. Alwa
                          //   accumulationFee, lots[], lastUpdated }
   snapshots: [],         // { date, totalSavings, totalInvestments, grandTotal,
                          //   savingsDetail[], investmentsDetail[] }
+  creditDomainMap: {},   // { creditCategory: expenseDomain } — planned vs actual link
   creditTransactions: [] // { id, date, billingDate, description, amount, branch,
                          //   category, manual, cardName }
 }
@@ -119,7 +120,7 @@ Israeli benchmark thresholds used:
 - **Not done (user deferred)**: card-charge rows in bank imports double-counting card transactions.
 - **Planned**: align category lists across incomes, fixed expenses and credit so comparisons can be made per category, not only totals (note the current `חיסכון`/`חסכון` spelling mismatch).
 - **Dashboard redesign** — mockup *style only* (white rounded cards, big hero number, clean label/value rows), content per user list: hero card = סה״כ נכסים (big) + חסכונות, תיק השקעות, רווח תיק (₪ + %), with "צמיחת נכסים לאורך זמן" line chart beside it; card "הכנסות והוצאות" (incomes, fixed expenses, avg credit); card "מאזן" (incomes − fixed; incomes − actual avg; fixed no-savings − actual no-savings, positive = under plan). Removed: KPI grid, allocation pie, credit category pie, balance table, manual snapshot button. InsightsCard kept.
-- **Category comparison — pending user decision**: (א) map each credit category to a fixed-expense domain in ⚙️ (recommended) vs (ב) one shared list. Incomes excluded (nothing to compare per category).
+- **Planned vs. actual per category (mapping approach, user chose)** — new state `creditDomainMap` `{ creditCategory: expenseDomain }` (`''` = explicitly not linked), saved via `APPLY_CREDIT_SETTINGS` (`domainMap`). `src/utils/categoryMap.js`: `EXPENSE_DOMAINS` (now also used by Expenses.js), `getExpenseDomains`, `guessDomain` (keyword guesses, e.g. מזון/מסעדות→אוכל, חסכון→חיסכון), `resolveDomain` (saved choice, else guess). Settings modal ⚙️ has a "שיוך להוצאות הקבועות" section (pre-filled with guesses). CreditTracker card "מתוכנן מול בפועל לפי קטגוריה": per domain planned (fixed expenses) vs actual (selected month, or monthly avg), gap red if over plan, contributing credit categories listed under each row, "לא משויך" row last. Dashboard version: maybe later (user will decide).
 
 ### 2026-12-01 (session 9)
 - **Snapshots: one per change-day in DB, monthly in UI** — removed the 20th-of-month schedule (`getScheduledSnapshotDate`/`isSnapshotDue`, which also had a UTC bug storing the 19th). `rootReducer` in `AppContext` upserts today's snapshot (local date) whenever `savings` or `investments` change; on load, a snapshot is taken if none exists for today. `TAKE_SNAPSHOT` upserts today's.
